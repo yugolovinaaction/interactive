@@ -1,0 +1,370 @@
+<style>
+    * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+    }
+
+    body {
+        background: linear-gradient(145deg, #f0f2f5 0%, #e6e9f0 100%);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-family: 'PT Serif', Georgia, 'Times New Roman', serif;
+        padding: 20px;
+        margin: 0;
+    }
+
+    .quiz-wrapper {
+        max-width: 750px;           /* ограничили ширину */
+        width: 100%;
+        background: rgba(255, 255, 255, 0.75);
+        backdrop-filter: blur(6px);
+        border-radius: 48px;
+        padding: 32px 28px;
+        box-shadow: 0 20px 40px -12px rgba(0, 50, 80, 0.3),
+                    0 8px 24px -6px rgba(0, 137, 199, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        transition: box-shadow 0.2s ease;
+    }
+
+    /* усиленная тень при выбранном варианте (зелёный акцент) */
+    .quiz-wrapper.highlight-shadow {
+        box-shadow: 0 25px 50px -12px #38a96a, 0 8px 24px -6px #0089c7;
+    }
+
+    h1 {
+        font-size: 2.1rem;
+        font-weight: 700;
+        line-height: 1.2;
+        color: #1a2a3a;
+        text-align: center;
+        margin-bottom: 32px;
+        letter-spacing: -0.3px;
+        text-shadow: 2px 2px 4px rgba(0,137,199,0.08);
+        padding-bottom: 12px;
+        border-bottom: 3px dashed #0089c7;
+    }
+
+    .options-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        margin-bottom: 30px;
+    }
+
+    .option {
+        background-color: #ffffffd9;
+        backdrop-filter: blur(2px);
+        border-radius: 60px;
+        padding: 14px 20px 14px 16px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        box-shadow: 0 5px 12px -6px rgba(0,70,100,0.2), 0 1px 2px rgba(0,0,0,0.05);
+        border: 1px solid #ffffff;
+        transition: all 0.15s ease;
+        cursor: pointer;
+        font-size: 1rem;
+        line-height: 1.45;
+        color: #1f2e3f;
+    }
+
+    .option:hover:not(.disabled) {
+        background-color: #f0faff;
+        border-color: #b3e0ff;
+        box-shadow: 0 8px 18px -8px rgba(0, 137, 199, 0.25);
+        transform: scale(1.01);
+    }
+
+    .option.disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
+        pointer-events: none;
+        background-color: #eef2f5;
+        border-color: #d0d9e0;
+    }
+
+    /* кружок статуса */
+    .status-circle {
+        min-width: 26px;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background-color: #ffffff;
+        border: 2.5px solid #b0c4d9;
+        box-shadow: inset 0 1px 3px rgba(0,0,0,0.1), 0 2px 4px rgba(0,0,0,0.05);
+        transition: background-color 0.2s, border-color 0.2s, box-shadow 0.2s;
+        flex-shrink: 0;
+    }
+
+    .status-circle.selected {
+        background-color: #38a96a;
+        border-color: #38a96a;
+        box-shadow: 0 0 0 3px rgba(56, 169, 106, 0.15);
+    }
+
+    .status-circle.voted {
+        background-color: #0089c7;
+        border-color: #0089c7;
+        box-shadow: 0 0 0 3px rgba(0, 137, 199, 0.2);
+    }
+
+    .option-text {
+        flex: 1;
+        font-size: 1rem;
+        word-break: break-word;
+        padding-right: 8px;
+    }
+
+    .percent {
+        font-weight: 700;
+        font-size: 1.2rem;
+        color: #1e3b4f;
+        background: #eaf0f8;
+        padding: 4px 0;
+        border-radius: 40px;
+        letter-spacing: 0.5px;
+        border: 1px solid #cbdae9;
+        box-shadow: inset 0 1px 3px rgba(255,255,255,0.7), 0 2px 4px rgba(0,0,0,0.02);
+        width: 70px;                /* фиксированная ширина – нет смещения */
+        text-align: center;
+        flex-shrink: 0;
+        font-family: 'PT Serif', Georgia, serif;
+        opacity: 0;                 /* скрыты до голосования */
+        transition: opacity 0.2s;
+    }
+
+    /* класс, который делает проценты видимыми (добавляется после ответа) */
+    .quiz-wrapper.show-percents .percent {
+        opacity: 1;
+    }
+
+    .button-container {
+        display: flex;
+        justify-content: center;
+        margin: 24px 0 0;
+    }
+
+    .answer-btn {
+        background-color: #0089c7;
+        border: none;
+        border-radius: 60px;
+        padding: 18px 54px;
+        font-size: 1.5rem;
+        font-weight: 700;
+        font-family: 'PT Serif', Georgia, serif;
+        color: white;
+        letter-spacing: 1px;
+        cursor: pointer;
+        box-shadow: 0 12px 20px -12px #0089c7, 0 4px 12px rgba(0,55,90,0.3);
+        transition: all 0.15s ease;
+        border: 1px solid rgba(255,255,255,0.3);
+        text-transform: uppercase;
+        transform: scale(1);
+        line-height: 1;
+    }
+
+    .answer-btn:hover:not(:disabled) {
+        background-color: #0070a5;
+        box-shadow: 0 18px 26px -12px #006397;
+        transform: scale(1.02);
+    }
+
+    .answer-btn:disabled {
+        opacity: 0.45;
+        cursor: default;
+        box-shadow: 0 6px 12px -8px #004466;
+        background-color: #6b9eb3;
+    }
+
+    @media (max-width: 700px) {
+        .quiz-wrapper { padding: 20px 16px; }
+        h1 { font-size: 1.6rem; }
+        .option { padding: 12px 12px; gap: 10px; }
+        .percent { font-size: 1rem; width: 60px; }
+        .status-circle { min-width: 22px; width: 22px; height: 22px; }
+        .answer-btn { font-size: 1.3rem; padding: 14px 30px; }
+    }
+
+    @media (max-width: 450px) {
+        .option { flex-wrap: wrap; border-radius: 40px; }
+        .percent { margin-left: auto; }
+    }
+</style>
+
+<div class="quiz-wrapper" id="quizWrapper">
+    <!-- вернули смайлик с пенсне, убрали символ овна -->
+    <h1>🧐 Тест: кого из знаков зодиака вы хотели бы видеть в своей команде?</h1>
+    <div id="optionsContainer" class="options-grid"></div>
+    <div class="button-container">
+        <button class="answer-btn" id="submitBtn">Ответить</button>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // Тексты вариантов без знаков препинания в конце (убраны "." и ";")
+        const optionTexts = [
+            "Душную Деву, которая сможет расставить все по полочкам и при этом спровоцировать недомогание у Рыб из-за «токсичной атмосферы в отделе»",
+            "Отвязного Стрельца, готового ввязаться в любую авантюру, в том числе и состоять в приемочной комиссии",
+            "Решительного, но жесткого Скорпиона, который не понимает, почему эта задача вызывает столько трудностей",
+            "Обаятельного и очень трепетного Рака, у которого всегда найдется печенюшка, чтобы вы не умерли без глюкозы",
+            "Напористого Овна, который пробьет дамбу своими рогами, а когда потоки воды смоют пару отчетов, скажет, что в принципе так и задумано",
+            "Позитивного Водолея, у которого все всегда хорошо, пока вокруг горят пожары, и даже не возникает вопросов, что за лучик солнца их устроил",
+            "Дипломатичных Весов, которые смогут договориться с кем угодно, но потратят на поиск идеального компромисса столько времени, что сроки поставок сдвинутся",
+            "Амбициозного Льва, который блестяще отчитается за весь отдел перед руководством, но потребует за это весь бюджет на корпоратив и табличку «Лучший закупщик года» на стол",
+            "Коммуникабельного Близнеца, который одновременно ведет переговоры с тремя поставщиками в трех мессенджерах, но в итоге может перепутать, кому какое количество и цену пообещал",
+            "Надежного Тельца, который будет методично и упорно вести переговоры о скидках, но, если вы попробуете поменять уже утвержденный прайс-лист, упрется рогом и не сдвинется с места",
+            "Мечтательных Рыб, которые придумают гениальную схему логистики по снам, но в момент кризиса растворятся в тумане, чтобы «перезагрузиться»",
+            "Ответственного Козерога, который выстроит безупречную систему отчетности и будет следовать ей даже во время апокалипсиса, но на все ваши креативные идеи скажет: «Это не по регламенту. Регламент писал я»"
+        ];
+
+        // случайные начальные голоса (будут показаны только после ответа)
+        let counts = optionTexts.map(() => Math.floor(Math.random() * 30) + 15);
+        let totalVotes = counts.reduce((a, b) => a + b, 0);
+        let voted = false;               // нажата ли кнопка
+        let selectedIndex = null;         // выбранный вариант (индекс)
+
+        const quizWrapper = document.getElementById('quizWrapper');
+        const optionsContainer = document.getElementById('optionsContainer');
+        const submitBtn = document.getElementById('submitBtn');
+        let optionElements = [];
+        let percentSpans = [];
+
+        // Отрисовка вариантов
+        function renderOptions() {
+            optionsContainer.innerHTML = '';
+            optionElements = [];
+            percentSpans = [];
+
+            optionTexts.forEach((text, idx) => {
+                const div = document.createElement('div');
+                div.className = 'option';
+                div.dataset.index = idx;
+
+                const circle = document.createElement('span');
+                circle.className = 'status-circle';
+                div.appendChild(circle);
+
+                const textSpan = document.createElement('span');
+                textSpan.className = 'option-text';
+                textSpan.textContent = text;
+                div.appendChild(textSpan);
+
+                const percent = document.createElement('span');
+                percent.className = 'percent';
+                percent.id = `percent-${idx}`;
+                div.appendChild(percent);
+
+                optionElements.push(div);
+                percentSpans.push(percent);
+                optionsContainer.appendChild(div);
+            });
+        }
+
+        // Обновление процентов (числовые значения)
+        function updatePercentages() {
+            if (totalVotes === 0) {
+                percentSpans.forEach(s => s.textContent = '0%');
+                return;
+            }
+            counts.forEach((c, i) => {
+                percentSpans[i].textContent = ((c / totalVotes) * 100).toFixed(1) + '%';
+            });
+        }
+
+        // Обновление цвета кружков
+        function updateCircles() {
+            optionElements.forEach(opt => {
+                const circ = opt.querySelector('.status-circle');
+                circ.classList.remove('selected', 'voted');
+            });
+            if (voted && selectedIndex !== null) {
+                const circ = optionElements[selectedIndex]?.querySelector('.status-circle');
+                if (circ) circ.classList.add('voted');
+            } else if (!voted && selectedIndex !== null) {
+                const circ = optionElements[selectedIndex]?.querySelector('.status-circle');
+                if (circ) circ.classList.add('selected');
+            }
+        }
+
+        // Блокировка/разблокировка опций и кнопки
+        function setDisabled(disable) {
+            optionElements.forEach(opt => {
+                if (disable) opt.classList.add('disabled');
+                else opt.classList.remove('disabled');
+            });
+            submitBtn.disabled = disable;
+        }
+
+        // Обработка клика по варианту
+        function handleOptionClick(index) {
+            if (voted) return;
+            // Переключаем выделение
+            selectedIndex = selectedIndex === index ? null : index;
+            updateCircles();
+
+            // Управление яркой тенью: если выбран какой‑то вариант (и не проголосовали) — включаем, иначе убираем
+            if (selectedIndex !== null && !voted) {
+                quizWrapper.classList.add('highlight-shadow');
+            } else {
+                quizWrapper.classList.remove('highlight-shadow');
+            }
+        }
+
+        // Отправка голоса
+        function submitVote() {
+            if (voted) return;
+            if (selectedIndex === null) {
+                alert('Выберите вариант');
+                return;
+            }
+
+            // увеличиваем счётчик выбранного
+            counts[selectedIndex] += 1;
+            totalVotes += 1;
+
+            // обновляем тексты процентов (они пока скрыты)
+            updatePercentages();
+
+            // помечаем, что голосование завершено
+            voted = true;
+
+            // показываем проценты (добавляем класс к обёртке)
+            quizWrapper.classList.add('show-percents');
+
+            // обновляем кружки (выбранный станет синим)
+            updateCircles();
+
+            // убираем усиленную тень (она больше не нужна)
+            quizWrapper.classList.remove('highlight-shadow');
+
+            // блокируем дальнейшие действия
+            setDisabled(true);
+        }
+
+        // Инициализация
+        function init() {
+            renderOptions();
+            updatePercentages();        // держим значения готовыми, но они скрыты (opacity:0)
+            voted = false;
+            selectedIndex = null;
+            setDisabled(false);
+            updateCircles();
+            quizWrapper.classList.remove('show-percents', 'highlight-shadow');
+        }
+
+        init();
+
+        // Привязка событий
+        optionElements.forEach((opt, idx) => {
+            opt.addEventListener('click', () => handleOptionClick(idx));
+        });
+        submitBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            submitVote();
+        });
+    })();
+</script>
